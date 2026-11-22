@@ -1,10 +1,12 @@
 import os
 import json
+import asyncio
 from dotenv import load_dotenv
 from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
 from telegram import ReplyKeyboardMarkup
 from telegram.ext import MessageHandler,filters
+from ai_helper import find_questions_with_ai
 
 load_dotenv()
 TOKEN=os.getenv("BOT_TOKEN")
@@ -57,12 +59,26 @@ async def handle_message(update: Update,context: ContextTypes.DEFAULT_TYPE):
     else:
         answer=find_answer(text)
         if answer is None:
+            try:
+                knowledge_base=load_knowledge_base()
+
+                answer=await asyncio.wait_for(
+                    asyncio.to_thread(
+                        find_questions_with_ai,
+                        text,
+                        knowledge_base
+                    ),
+                    timeout=10
+                )
+            except Exception as error:
+                print("Ошибка Gemini:",type(error).__name__)
+                answer=None
+        if answer is None:
             answer = (
-                "К сожалению, я пока не знаю ответа "
-                "на этот вопрос.\n"
-                "Попробуй задать его иначе или "
-                "обратись к организатору ESTIEM."
-            )
+                "К сожалению, я не нашёл ответа. "
+                "Попробуй задать вопрос иначе "
+                "или обратись к организатору ESTIEM."
+                )
     await update.message.reply_text(answer)
 
 def main():
