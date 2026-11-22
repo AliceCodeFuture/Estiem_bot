@@ -1,5 +1,5 @@
 import os
-
+import json
 from dotenv import load_dotenv
 from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
@@ -8,6 +8,16 @@ from telegram.ext import MessageHandler,filters
 
 load_dotenv()
 TOKEN=os.getenv("BOT_TOKEN")
+def load_knowledge_base():
+    with open("knowledge_base.json","r",encoding="utf-8") as file:
+        return json.load(file)
+def find_answer(question):
+    knowledge_base=load_knowledge_base()
+
+    for item in knowledge_base:
+        if question.lower().strip()==item["question"].lower().strip():
+            return item["answer"]
+    return None
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     keyboard=[
@@ -45,10 +55,14 @@ async def handle_message(update: Update,context: ContextTypes.DEFAULT_TYPE):
             "для организатора ESTIEM."
         )
     else:
-        answer=(
-            "Я пока не знаю ответа на этот вопрос. "
-            "Попробуй выбрать один из разделов меню."
-        )
+        answer=find_answer(text)
+        if answer is None:
+            answer = (
+                "К сожалению, я пока не знаю ответа "
+                "на этот вопрос.\n"
+                "Попробуй задать его иначе или "
+                "обратись к организатору ESTIEM."
+            )
     await update.message.reply_text(answer)
 
 def main():
