@@ -6,7 +6,8 @@ from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
 from telegram import ReplyKeyboardMarkup
 from telegram.ext import MessageHandler,filters
-from ai_helper import find_questions_with_ai
+from ai_helper import find_questions_with_ai,classify_message
+
 
 load_dotenv()
 TOKEN=os.getenv("BOT_TOKEN")
@@ -56,29 +57,57 @@ async def handle_message(update: Update,context: ContextTypes.DEFAULT_TYPE):
             "✉️ Здесь можно будет оставить обращение "
             "для организатора ESTIEM."
         )
-    else:
-        answer=find_answer(text)
-        if answer is None:
-            try:
-                knowledge_base=load_knowledge_base()
 
-                answer=await asyncio.wait_for(
-                    asyncio.to_thread(
-                        find_questions_with_ai,
-                        text,
-                        knowledge_base
-                    ),
-                    timeout=10
-                )
-            except Exception as error:
-                print("Ошибка Gemini:",type(error).__name__)
-                answer=None
-        if answer is None:
+    else:
+        try:
+            category = await asyncio.wait_for(
+                asyncio.to_thread(classify_message, text),
+                timeout=10
+            )
+        except Exception as error:
+            print("Ошибка классификации:", type(error).__name__)
+            category = "other"
+
+        if category == "question":
+            answer = find_answer(text)
+
+            if answer is None:
+                try:
+                    knowledge_base = load_knowledge_base()
+
+                    answer = await asyncio.wait_for(
+                        asyncio.to_thread(
+                            find_questions_with_ai,
+                            text,
+                            knowledge_base
+                        ),
+                        timeout=10
+                    )
+                except Exception as error:
+                    print("Ошибка поиска:", type(error).__name__)
+                    answer = None
+
+            if answer is None:
+                answer = "Не удалось найти ответ. Обратись к организатору ESTIEM."
+
+        elif category == "request":
             answer = (
-                "К сожалению, я не нашёл ответа. "
-                "Попробуй задать вопрос иначе "
-                "или обратись к организатору ESTIEM."
-                )
+                "🎟 Ты хочешь записаться на мероприятие!\n"
+                "Скоро здесь появится форма регистрации."
+            )
+
+        elif category == "complaint":
+            answer = (
+                "✉️ Мне жаль, что возникла проблема.\n"
+                "Твоё обращение необходимо передать организатору."
+            )
+
+        else:
+            answer = (
+                "Я помогаю с вопросами об ESTIEM.\n"
+                "Попробуй задать вопрос о клубе или мероприятиях."
+            )
+
     await update.message.reply_text(answer)
 
 def main():
