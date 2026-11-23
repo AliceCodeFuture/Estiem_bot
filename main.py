@@ -1,13 +1,14 @@
 import os
 import json
 import asyncio
+import logging
 from dotenv import load_dotenv
 from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
 from telegram import ReplyKeyboardMarkup
 from telegram.ext import MessageHandler,filters
 from ai_helper import find_questions_with_ai,classify_message
-
+from registration import registration_handler
 
 load_dotenv()
 TOKEN=os.getenv("BOT_TOKEN")
@@ -21,7 +22,26 @@ def find_answer(question):
         if question.lower().strip()==item["question"].lower().strip():
             return item["answer"]
     return None
+def load_events():
+    with open("events.json","r",encoding="utf-8") as file:
+        return json.load(file)
 
+def get_events_text():
+    events=load_events()
+
+    if not events:
+        return "📅 Пока мероприятий нет"
+    result="📅 Ближайшие мероприятия ESTIEM:\n\n"
+
+    for event in events:
+        result+=(
+            f"🎯 {event['title']}\n"
+            f"📆 Дата: {event['date']}\n"
+            f"🕒 Время: {event['time']}\n"
+            f"📍 Место: {event['place']}\n"
+            f"📝 {event['description']}\n\n"
+        )
+    return result
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     keyboard=[
         ["📖 Об ESTIEM", "📅 Мероприятия"],
@@ -38,7 +58,11 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
                                     reply_markup=reply_markup)
 
 async def handle_message(update: Update,context: ContextTypes.DEFAULT_TYPE):
-    text=update.message.text
+    message=update.effective_message
+
+    if message is None or message.text is None:
+        return
+    text=message.text
 
     if text=="📖 Об ESTIEM":
         answer=(
@@ -46,6 +70,9 @@ async def handle_message(update: Update,context: ContextTypes.DEFAULT_TYPE):
             "объединяющая студентов, интересующихся инженерией "
             "и менеджментом."
         )
+    elif text=="📅 Мероприятия":
+        answer=get_events_text()
+
     elif text=="🎟 Записаться":
         answer=(
             "🎟 Здесь ты сможешь записаться "
@@ -59,14 +86,34 @@ async def handle_message(update: Update,context: ContextTypes.DEFAULT_TYPE):
         )
 
     else:
-        try:
-            category = await asyncio.wait_for(
-                asyncio.to_thread(classify_message, text),
-                timeout=10
-            )
-        except Exception as error:
-            print("Ошибка классификации:", type(error).__name__)
-            category = "other"
+        if any(word in text.lower() for word in
+               ["записаться", "зарегистрироваться", "хочу на квиз"]):
+            category = "request"
+
+        elif any(word in text.lower() for word in
+                 ["жалоба", "пожаловаться", "не понравилось"]):
+            category = "complaint"
+
+        else:
+            try:
+                category = await asyncio.wait_for(
+                    asyncio.to_thread(classify_message, text),
+                    timeout=10
+                )
+
+            except Exception as error:
+                print("Ошибка Gemini:", repr(error))
+
+                answer = find_answer(text)
+
+                if answer is None:
+                    answer = (
+                        "⚠️ Нейросеть временно недоступна. "
+                        "Попробуй повторить вопрос позже."
+                    )
+
+                await message.reply_text(answer)
+                return
 
         if category == "question":
             answer = find_answer(text)
@@ -108,14 +155,30 @@ async def handle_message(update: Update,context: ContextTypes.DEFAULT_TYPE):
                 "Попробуй задать вопрос о клубе или мероприятиях."
             )
 
-    await update.message.reply_text(answer)
+    await message.reply_text(answer)
+
+async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
+    logging.error(
+        "Ошибка Telegram:",
+        exc_info=context.error
+    )
 
 def main():
     if not TOKEN:
         raise ValueError("Не найден BOT_TOKEN в файле .env")
-    app=ApplicationBuilder().token(TOKEN).build()
+    app = (
+        ApplicationBuilder()
+        .token(TOKEN)
+        .connect_timeout(20)
+        .read_timeout(20)
+        .write_timeout(20)
+        .pool_timeout(20)
+        .build()
+    )
     app.add_handler(CommandHandler("start",start))
+    app.add_handler(registration_handler)
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
+    app.add_error_handler(error_handler)
     print("Estiem bot запущен!")
     app.run_polling()
 

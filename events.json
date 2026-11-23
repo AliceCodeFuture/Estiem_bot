@@ -1,0 +1,30 @@
+[
+  {
+    "id": 1,
+    "title": "ESTIEM Quiz Night",
+    "date": "2026-12-05",
+    "time": "17:00",
+    "place": "Аудитория 305",
+    "description": "Интеллектуальная командная викторина для студентов.",
+    "registration_open": true
+  },
+  {
+    "id": 2,
+    "title": "Business Workshop",
+    "date": "2026-12-12",
+    "time": "15:00",
+    "place": "Студенческий коворкинг",
+    "description": "Практический мастер-класс по бизнесу и управлению проектами.",
+    "registration_open": true
+  },
+  {
+    "id": 3,
+    "title": "Board Games Evening",
+    "date": "2026-12-19",
+    "time": "18:00",
+    "place": "Студенческий центр",
+    "description": "Вечер настольных игр и знакомства с участниками ESTIEM.",
+    "registration_open": true
+  }
+]
+
