@@ -4,3 +4,6 @@ venv/
 __pycache__/
 .idea/
 registrations.json
+appeals.json
+events_log.json
+events_log.csv
