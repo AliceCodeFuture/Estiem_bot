@@ -64,7 +64,8 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         keyboard,
         resize_keyboard=True
     )
-    await update.message.reply_text("Привет! 👋 Я Estiem bot.\n"
+    await update.message.reply_text("Привет! 👋 Добро пожаловать в Estiem!\n"
+                                    "Я Estiem bot - твой помошник со студенческими мероприятиями.\n"
                                     "Помогу узнать о мероприятиях ESTIEM "
                                     "и записаться на участие!\n\n"
                                     "Выбери нужный раздел:",
