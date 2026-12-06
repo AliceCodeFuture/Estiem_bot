@@ -89,7 +89,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         answer = (
             "ESTIEM — европейская студенческая организация, "
             "объединяющая студентов, интересующихся инженерией "
-            "и менеджментом."
+            "и менеджментом.Участники ESTIEM могут посещать мероприятия, участвовать в студенческих проектах и многое другое."
         )
     elif text == "📅 Мероприятия":
         answer = get_events_text()
