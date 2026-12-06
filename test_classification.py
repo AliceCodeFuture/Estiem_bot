@@ -8,8 +8,12 @@ messages=[
 ]
 
 for message in messages:
-    category=classify_message(message)
+    try:
+        category = classify_message(message)
+        print("Категория:", category)
+    except Exception as error:
+        print("Ошибка Gemini:", error)
+        break
 
     print("Сообщение:",message)
-    print("Категория",category)
     print("-------------")
