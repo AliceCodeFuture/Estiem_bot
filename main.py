@@ -52,6 +52,7 @@ def get_events_text():
             f"📍 Место: {event['place']}\n"
             f"📝 {event['description']}\n\n"
         )
+    result += "Для участия нажми кнопку «Записаться» в меню."
     return result
 
 
