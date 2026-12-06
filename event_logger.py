@@ -1,9 +1,9 @@
 import json
+import hashlib
 from datetime import datetime
 from pathlib import Path
 
-BASE_DIR=Path(__file__).resolve().parent
-LOG_FILE=BASE_DIR/"events_log.json"
+LOG_FILE=Path(__file__).resolve().parent / "events_log.json"
 
 
 def log_event(category, action, case_id=None, activity=None):
@@ -16,13 +16,21 @@ def log_event(category, action, case_id=None, activity=None):
     if activity is None:
         activity = action
 
+    if events:
+        prev_hash=events[-1]["hash"]
+    else:
+        prev_hash="0"*64
+
     event = {
         "timestamp": datetime.now().isoformat(timespec="seconds"),
         "case_id": case_id,
         "category": category,
         "activity": activity,
-        "action": action
+        "action": action,
+        "prev_hash":prev_hash
     }
+    text=json.dumps(event,ensure_ascii=False,sort_keys=True)
+    event["hash"]=hashlib.sha256(text.encode("utf-8")).hexdigest()
 
     events.append(event)
 
